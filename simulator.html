@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>우리 반 자세 건강 · 동작 시뮬레이터</title>
+<style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #2563eb;
+      --s1: #16a34a;
+      --s2: #65a30d;
+      --s3: #d97706;
+      --s4: #ea580c;
+      --s5: #dc2626;
+    }
+    * { box-sizing: border-box; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { margin: 0; padding: 20px; background: var(--bg); color: var(--text); }
+    .app-wrap { max-width: 1060px; margin: 0 auto; }
+    .header-box {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 20px 24px; margin-bottom: 16px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+    .header-box h1 { margin: 0 0 6px; font-size: 21px; }
+    .header-box p { margin: 0; font-size: 13px; color: var(--muted); }
+    .toolbar {
+      display: grid; grid-template-columns: 1.45fr 1fr; gap: 14px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px 20px; margin-bottom: 16px;
+    }
+    @media (max-width: 780px) { .toolbar { grid-template-columns: 1fr; } }
+    .group-label { font-size: 12px; font-weight: 700; color: #4b5563; margin-bottom: 8px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .stage-btn, .time-btn {
+      border: 1px solid #d1d5db; background: #fff; color: #1f2937;
+      padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .stage-btn:hover, .time-btn:hover { border-color: #9ca3af; }
+    .stage-btn.active { color: #fff; border-color: transparent; }
+    .stage-btn[data-stage="1"].active { background: var(--s1); }
+    .stage-btn[data-stage="2"].active { background: var(--s2); }
+    .stage-btn[data-stage="3"].active { background: var(--s3); }
+    .stage-btn[data-stage="4"].active { background: var(--s4); }
+    .stage-btn[data-stage="5"].active { background: var(--s5); }
+    .time-btn.active { background: #111827; color: #fff; border-color: #111827; }
+
+    .main-grid { display: grid; grid-template-columns: 1.05fr 1.15fr; gap: 16px; }
+    @media (max-width: 860px) { .main-grid { grid-template-columns: 1fr; } }
+
+    .sim-card, .plan-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 20px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+    .sim-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .sim-title { font-size: 16px; font-weight: 800; }
+    .angle-pill {
+      background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
+      font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    }
+    .stage-canvas-box {
+      position: relative; background: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
+      border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden;
+      min-height: 315px; display: flex; align-items: center; justify-content: center;
+    }
+    .sim-hud-bottom {
+      margin-top: 12px; background: #f9fafb; border: 1px solid #e5e7eb;
+      border-radius: 12px; padding: 12px 14px;
+    }
+    .sim-cue { font-size: 13px; font-weight: 700; color: #111827; margin-bottom: 4px; }
+    .sim-breath { font-size: 12px; color: #2563eb; font-weight: 600; margin-bottom: 10px; }
+    .sim-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .primary-btn {
+      background: var(--accent); color: #fff; border: none; border-radius: 10px;
+      padding: 9px 14px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .primary-btn.stop { background: #dc2626; }
+    .secondary-btn {
+      background: #fff; color: #374151; border: 1px solid #d1d5db; border-radius: 10px;
+      padding: 9px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+
+    .badge {
+      display: inline-block; color: #fff; font-size: 12px; font-weight: 800;
+      padding: 4px 10px; border-radius: 8px; margin-bottom: 10px;
+    }
+    .meta-box {
+      background: #f9fafb; border-radius: 12px; padding: 12px 14px;
+      font-size: 13px; line-height: 1.55; margin-bottom: 14px; border: 1px solid #f1f5f9;
+    }
+    .ex-list { display: flex; flex-direction: column; gap: 10px; }
+    .ex-card {
+      border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px 14px;
+      background: #fff; cursor: pointer; transition: all 0.15s ease;
+    }
+    .ex-card:hover { border-color: #93c5fd; background: #f8fbff; }
+    .ex-card.selected { border-color: #2563eb; background: #eff6ff; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12); }
+    .ex-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .ex-name { font-size: 14px; font-weight: 800; }
+    .ex-dose { font-size: 12px; font-weight: 700; color: #1d4ed8; background: #dbeafe; padding: 3px 8px; border-radius: 999px; }
+    .ex-desc { font-size: 13px; color: #4b5563; line-height: 1.45; margin-bottom: 8px; }
+    .ex-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: #6b7280; }
+    .mini-timer-btn {
+      border: none; background: #111827; color: #fff; border-radius: 8px;
+      padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .mini-timer-btn.running { background: #dc2626; }
+    .caution-box {
+      margin-top: 14px; background: #fef2f2; border: 1px solid #fecaca;
+      color: #991b1b; border-radius: 12px; padding: 11px 14px; font-size: 12px; line-height: 1.5;
+    }
+
+    .anim-part {
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+      transform-box: fill-box;
+    }
+    .pulse-ring {
+      animation: pulseGuide 1.8s ease-in-out infinite;
+      transform-origin: center;
+    }
+    @keyframes pulseGuide {
+      0%, 100% { opacity: 0.45; transform: scale(0.95); }
+      50% { opacity: 0.95; transform: scale(1.08); }
+    }
+  
+:root{--stage:#16a34a;--stage-soft:#f0fdf4}
+body{padding:24px 18px;font-family:"Pretendard","Malgun Gothic",sans-serif}
+.app-wrap{max-width:1160px}
+.header-box{padding:22px 24px}.header-box h1{font-size:24px;letter-spacing:-.7px}
+.header-box p{line-height:1.6}
+.toolbar{grid-template-columns:1.65fr 1fr}.btn-row{gap:7px}.stage-btn,.time-btn{flex:1;white-space:nowrap;padding:11px 10px}
+.main-grid{grid-template-columns:1fr 1fr;align-items:start}
+.sim-card,.plan-card{padding:18px}
+.sim-top{align-items:flex-start}.sim-title{font-size:20px;letter-spacing:-.6px;line-height:1.4}
+.view-pill{display:inline-block;background:#f1f5f9;color:#475569;border-radius:7px;padding:4px 8px;font-size:12px;font-weight:700;margin-bottom:6px}
+.angle-pill{font-size:12px;text-align:right;max-width:44%;line-height:1.5;border:0;background:var(--stage-soft);color:var(--stage);padding:8px 10px}
+.stage-canvas-box{display:block;min-height:0;position:relative;background-color:#fafcfd;background-image:linear-gradient(#e6ebf0 1px,transparent 1px),linear-gradient(90deg,#e6ebf0 1px,transparent 1px);background-size:25px 25px}
+#simSvg{display:block;aspect-ratio:360/310;width:100%;height:auto}
+.scene-status{position:absolute;top:10px;left:10px;background:#fff;color:#334155;font-weight:700;border:1px solid #e2e8f0;border-radius:9px;padding:6px 9px;font-size:12px;box-shadow:0 2px 5px #0f172a0b}
+.direction-label{position:absolute;top:10px;right:10px;max-width:49%;background:var(--stage);color:#fff;font-size:12px;font-weight:700;padding:7px 9px;border-radius:9px;text-align:right}
+.phase{position:absolute;bottom:10px;left:10px;right:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none}
+.phase span{background:#243144e8;color:white;padding:6px 9px;border-radius:7px;font-size:11px;font-weight:600}
+.phase span:last-child{background:white;color:var(--stage);border:1px solid #e2e8f0}
+.control-row{display:flex;gap:8px;margin-top:12px}.control-row button{flex:1;min-height:42px}
+.control-row .primary-btn{flex:1.45}
+.sim-hud-bottom{background:#f8fafc;line-height:1.6;padding:12px}
+.sim-cue{line-height:1.65}.sim-breath{margin-bottom:0;line-height:1.6}
+.meta-box{border-left:4px solid var(--stage);background:#f8fafc;line-height:1.7}.meta-box p{margin:5px 0}
+.ex-card{padding:0;overflow:hidden;cursor:default;display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px}
+.ex-card.selected{border-color:var(--stage);background:var(--stage-soft);box-shadow:0 0 0 1px var(--stage)}
+.ex-select{background:none;border:0;text-align:left;padding:14px;color:#111827;cursor:pointer;min-width:0}
+.ex-name{font-size:15px;line-height:1.5;margin-bottom:5px;display:block}
+.ex-dose{display:block;background:none;color:#475569;padding:0;margin-bottom:5px;font-size:12px}
+.ex-desc{display:block;margin:0;line-height:1.55}
+.mini-timer-btn{background:#2563eb;margin-right:12px;max-width:108px;padding:10px 12px}
+.mini-timer-btn.running{background:#dc2626}
+.section-title{font-size:14px;margin:18px 0 10px;font-weight:800}
+.caution-box{line-height:1.65;font-size:12px}
+.note{font-size:12px;color:#64748b;line-height:1.6;margin:14px 1px 0}
+.note a{color:#1d4ed8}
+.routine-line{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin-top:14px;font-size:12px;color:#475569}
+.routine-line button{white-space:nowrap}
+.progress{height:5px;background:#e2e8f0;border-radius:9px;overflow:hidden;margin-top:9px}.progress div{height:100%;background:var(--stage);width:0%}
+button:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+@media(max-width:900px){.main-grid{grid-template-columns:1fr}.toolbar{grid-template-columns:1fr}.header-box h1{font-size:20px}}
+@media(max-width:480px){body{padding:12px}.sim-card,.plan-card{padding:13px}.toolbar{padding:13px}.stage-btn,.time-btn{font-size:12px;padding:9px}.control-row{flex-wrap:wrap}.sim-title{font-size:17px}.angle-pill{font-size:10px}.ex-card{gap:0}.ex-select{padding:11px}.mini-timer-btn{margin-right:8px;padding:8px;font-size:11px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<main class="app-wrap" id="posture-sim-module">
+  <header class="header-box"><h1>청소년 척추·목 자세 건강 시뮬레이터</h1><p>학급 자세 건강 활동 · 단계별 동작을 그림으로 살펴보고, 움직이는 방향을 확인해 보세요.</p></header>
+  <div class="toolbar">
+    <div><div class="group-label">1. 자세 건강 단계</div><div class="btn-row" id="stageGroup">
+      <button class="stage-btn" data-stage="1">1단계 양호</button><button class="stage-btn" data-stage="2">2단계 주의</button><button class="stage-btn" data-stage="3">3단계 경계</button><button class="stage-btn" data-stage="4">4단계 집중 점검</button><button class="stage-btn" data-stage="5">5단계 상담 권장</button>
+    </div></div><div><div class="group-label">2. 루틴 미리보기 시간</div><div class="btn-row" id="timeGroup"><button class="time-btn" data-time="2">2분</button><button class="time-btn" data-time="5">5분</button><button class="time-btn" data-time="10">10분</button></div></div>
+  </div>
+  <div class="main-grid">
+    <section class="sim-card"><div class="sim-top"><div><span class="view-pill" id="viewLabel"></span><div id="simExerciseTitle" class="sim-title"></div></div><div class="angle-pill" id="simAngleBadge"></div></div>
+      <div class="stage-canvas-box"><div class="scene-status" id="sceneStatus">기본 자세</div><div class="direction-label" id="directionLabel"></div>
+      <svg id="simSvg" viewBox="0 0 360 310" role="img" aria-label="동작 시연 그림"></svg>
+      <div class="phase"><span id="phaseLabel">기본 자세</span><span id="timerLabel">미리보기</span></div></div>
+      <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
+      <div class="control-row"><button type="button" class="primary-btn" id="togglePoseBtn">▶ 애니메이션 재생</button><button type="button" class="secondary-btn" id="resetPoseBtn">↺ 기본 자세</button><button type="button" class="secondary-btn" id="simTimerBtn">타이머 시작</button></div>
+      <div class="sim-hud-bottom"><div class="sim-cue" id="simCueText"></div><div class="sim-breath" id="simBreathText"></div></div>
+    </section>
+    <section class="plan-card" id="planArea"></section>
+  </div>
+  <p class="note">학교 활동용 동작 시연입니다. 자세 단계는 의료 진단이나 운동 처방이 아니며 그림의 각도·타이머는 화면 시연용입니다. 구조적 척추측만증을 교정한다는 뜻이 아닙니다. 통증이나 저림이 있으면 무리하지 말고 보호자·보건교사에게 알리세요. <a href="https://www.nhs.uk/conditions/scoliosis/treatment-in-children/" target="_blank" rel="noopener">참고: NHS 소아 척추측만증 안내</a></p>
+</main>
+<script>
+'use strict';
+const STAGE_DATA = {
+  1:{title:'1단계 · 양호',color:'#16834a',soft:'#eefbf2',criteria:'학급 자세 점검에서 비교적 안정적인 결과',goal:'평소 편안한 자세와 움직임 유지',caution:'오래 같은 자세를 유지하지 말고 자주 자세를 바꾸세요. 통증이 생기면 동작을 멈추세요.', exercises:[
+    {id:'chin-tuck',name:'턱 당기기 (Chin tuck)',view:'측면',label:'턱을 수평으로 뒤로',direction:'목 수평 이동',sec:5,cue:'시선을 정면에 두고 턱을 살짝 뒤로 이동하는 모습입니다. 고개를 위아래로 꺾지 않습니다.',breath:'편안하게 호흡합니다.',desc:'고개를 숙이지 않고 턱을 뒤로 움직이는 기본 동작.'},
+    {id:'doorway-chest',name:'가슴 펴기 (도어웨이)',view:'측면',label:'가슴을 부드럽게 열기',direction:'몸통 앞쪽 이동',sec:15,cue:'문틀에 팔을 편안히 대고 몸 전체가 조금 앞으로 이동하는 모습입니다. 허리를 과하게 꺾지 않습니다.',breath:'숨을 참지 않습니다.',desc:'문틀을 이용해 가슴 앞쪽을 가볍게 여는 동작.'}]},
+  2:{title:'2단계 · 주의',color:'#648c24',soft:'#f4fae8',criteria:'학급 자세 점검에서 자세 습관을 확인할 필요가 있는 결과',goal:'어깨 긴장을 줄이는 움직임 살펴보기',caution:'어깨를 귀 쪽으로 올리거나 힘껏 모으지 않습니다. 통증이 있으면 중단하세요.',exercises:[
+    {id:'scapular-squeeze',name:'날개뼈 조이기 (견갑골 운동)',view:'후면',label:'날개뼈를 안쪽으로',direction:'등 중앙으로 이동',sec:5,cue:'어깨 높이를 유지하고 양쪽 날개뼈가 등 중앙 쪽으로 부드럽게 모이는 모습입니다.',breath:'자연스럽게 호흡합니다.',desc:'양쪽 어깨뼈의 움직임을 후면에서 확인.'},
+    {id:'cat-cow',name:'고양이-소 자세 (Cat-Cow)',view:'측면',label:'등을 둥글게 ↔ 펴기',direction:'등의 굴곡과 이완',sec:10,cue:'손과 무릎을 지지한 상태에서 등을 둥글게 했다가 편안한 범위로 돌아오는 모습입니다.',breath:'등을 둥글게 할 때 내쉬고 돌아올 때 자연스럽게 들이마십니다.',desc:'네발 자세에서 등과 골반이 함께 움직이는 동작.'}]},
+  3:{title:'3단계 · 경계',color:'#be7610',soft:'#fff8e6',criteria:'학급 자세 점검에서 추가 확인이 필요한 결과',goal:'목과 등 움직임을 살펴보고 불편감 확인',caution:'목을 손으로 강하게 당기거나 허리를 과하게 젖히지 않습니다. 불편감·저림이 있으면 멈추세요.',exercises:[
+    {id:'upper-trapezius',name:'상부 승모근 스트레칭',view:'정면',label:'목을 옆으로 가볍게',direction:'목 측면 기울기',sec:20,cue:'반대쪽 어깨는 편안하게 둔 채 목을 옆으로 살짝 기울이는 모습입니다. 손으로 강제로 당기지 않습니다.',breath:'편안한 호흡을 이어갑니다.',desc:'정면에서 머리 기울기와 반대쪽 어깨의 위치 확인.'},
+    {id:'thoracic-extension',name:'흉추 신전 스트레칭',view:'측면',label:'등 윗부분을 펴기',direction:'등 위쪽 열기',sec:15,cue:'의자에 앉아 양손을 머리 뒤에 가볍게 두고 등 윗부분만 조금 펴는 모습입니다. 목과 허리를 과하게 젖히지 않습니다.',breath:'자연스럽게 숨을 쉬며 움직입니다.',desc:'의자를 이용해 등 위쪽의 움직임을 보여주는 동작.'}]},
+  4:{title:'4단계 · 집중 점검',color:'#d36127',soft:'#fff2e9',criteria:'학급 자세 점검에서 보호자·보건교사와 함께 확인할 필요가 있는 결과',goal:'먼저 상태를 확인하고 하체 움직임 예시 살펴보기',caution:'이 단계의 동작은 체험용 시연입니다. 통증이 있거나 자세 이상이 의심되면 먼저 보건교사·의료진과 상담하세요.',exercises:[
+    {id:'hip-flexor-lunge',name:'장요근 스트레칭 (런지)',view:'측면',label:'골반을 살짝 앞으로',direction:'골반 전방 이동',sec:20,cue:'한쪽 무릎을 지지하고 상체를 세운 채 골반이 앞으로 조금 이동하는 모습입니다.',breath:'호흡을 참지 않습니다.',desc:'골반 앞쪽 움직임을 보여주는 반무릎 자세.'},
+    {id:'hamstring-stretch',name:'햄스트링 스트레칭',view:'측면',label:'고관절부터 숙이기',direction:'상체 전방 이동',sec:20,cue:'안정된 의자에서 한쪽 다리를 뻗고 등을 편안히 유지하며 고관절을 기준으로 조금 숙이는 모습입니다.',breath:'자연스럽게 호흡합니다.',desc:'허벅지 뒤쪽과 고관절의 움직임을 확인.'}]},
+  5:{title:'5단계 · 상담 권장',color:'#c63748',soft:'#fef0f2',criteria:'학급 자세 점검 결과만으로는 상태를 판단하기 어려워 상담 권장',goal:'보호자·보건교사에게 알리고 의료진 상담 우선',caution:'아프거나 저린 부위를 무리하게 움직이지 마세요. 반복되거나 지속되는 증상은 의료진과 상의하세요. 치료용 운동은 전문가나 의료진과 결정합니다.',exercises:[
+    {id:'gentle-breathing',name:'편안한 이완 호흡',view:'정면',label:'목과 어깨 힘 빼기',direction:'편안한 호흡',sec:10,cue:'편안히 앉아 어깨에 힘을 빼고 가볍게 호흡하는 모습을 보여줍니다. 동작을 따라 해야 하는 것은 아닙니다.',breath:'억지로 깊게 쉬거나 숨을 참지 않습니다.',desc:'상담 전 편안한 자세에서 자연스러운 호흡을 보여주는 참고 그림.'}]}
+};
+const $=id=>document.getElementById(id);
+let currentStage=1,currentTime=5,selectedExIdx=0;
+let playing=false,elapsed=0,lastFrame=null,timer=null,completed=false;
+const activeExercise=()=>STAGE_DATA[currentStage].exercises[selectedExIdx];
+const INK='#35465a',HAIR='#334155',SKIN='#fbd5a6',PANTS='#526477',SHOE='#34475a';
+const fmt=n=>Number(n.toFixed(2));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const group=(s,t='')=>`<g${t?' transform="'+t+'"':''}>${s}</g>`;
+const path=(d,fill='none',stroke=INK,w=2)=>`<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const circle=(x,y,r,fill,stroke='none',w=1.7)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${w}"/>`;
+const rect=(x,y,w,h,fill,stroke='none',r=4)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`;
+const dash=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#aab7c5" stroke-width="1.6" stroke-dasharray="5 5"/>`;
+const txt=(x,y,s,c=INK,anchor='middle')=>`<text x="${x}" y="${y}" fill="${c}" text-anchor="${anchor}" font-size="12" font-weight="700" font-family="sans-serif">${s}</text>`;
+const arrow=(d,c)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowhead)"/>`;
+const limb=(d,color,width=13)=>path(d,'none',INK,width+3)+path(d,'none',color,width);
+const floor=()=>path('M32 270 H328','none','#b8c5d1',2)+`<ellipse cx="180" cy="270" rx="106" ry="4" fill="#dce4eb" opacity=".5"/>`;
+function head(view,x,y,scale=1,angle=0){
+  let h='';
+  if(view==='back') h=circle(0,0,24,HAIR,INK,2)+path('M-17 12 Q0 25 17 12','none','#263546',1.2);
+  else if(view==='front') h=circle(0,1,24,SKIN,INK,2)+path('M-24 -3 Q-23 -27 0 -26 Q23 -26 24 -1 Q5 -14 -24 -3 Z',HAIR,INK,1.5)+circle(-9,3,2.25,INK)+circle(9,3,2.25,INK)+path('M-4 12 Q0 15 4 12','none','#a76a50',1.1);
+  else h=path('M-21 -9 Q-20 -26 1 -25 Q20 -25 23 -8 L28 1 L22 5 Q23 21 7 23 Q-15 24 -21 8 Z',SKIN,INK,2)+path('M-21 3 Q-28 -15 -11 -24 Q7 -32 19 -20 Q26 -13 22 -8 Q11 -17 -3 -13 L-14 -2 Z',HAIR,INK,1.5)+circle(-12,3,5.4,SKIN,INK,1.2)+path('M-13 1 Q-8 2 -12 6','none','#a76a50',1.1)+circle(15,-3,2.1,INK)+path('M16 12 L21 11','none','#a76a50',1.1);
+  return group(h,`translate(${fmt(x)} ${fmt(y)}) rotate(${angle}) scale(${scale})`);
+}
+const neck=(x1,y1,x2,y2,w=13)=>limb(`M${x1} ${y1} L${x2} ${y2}`,SKIN,w);
+function upperFront(x,y,color,wide=1){
+  return group(path('M-13 -62 Q-44 -59 -57 -49 L-42 43 Q0 51 42 43 L57 -49 Q40 -60 13 -62 Z',color,INK,2.2),`translate(${x} ${y}) scale(${wide} 1)`);
+}
+function sideShirt(x,y,color,angle=0){
+  return group(path('M-21 79 Q-23 40 -18 12 Q-14 0 2 -2 Q21 0 24 16 L29 79 Z',color,INK,2.2),`translate(${x} ${y}) rotate(${angle} 0 79)`);
+}
+function chair(x,y,w=75){return path(`M${x} ${y-75} V${y} H${x+w} M${x+8} ${y} V268 M${x+w-7} ${y} V268`,'none','#94a3b8',7)+rect(x-5,y-5,w+11,10,'#64748b','none',4);}
+function shoe(x,y,dir=1){return group(path('M-9 -5 Q-9 -9 -2 -9 L5 -7 L18 -3 Q21 1 17 5 L-9 5 Z',SHOE,INK,1.4),`translate(${x} ${y}) scale(${dir} 1)`);}
+function drawFrame(t){
+ const stage=STAGE_DATA[currentStage],ex=activeExercise(),c=stage.color,shirt=stage.soft;
+ const a=fmt(t),base=floor(); let s='',guide='';
+ switch(ex.id){
+ case 'chin-tuck': {
+  let x=192-18*a;
+  s=dash(170,45,170,264)+sideShirt(168,143,'#d8e2ec')+path('M147 222 L197 222 L203 269 L142 269 Z',PANTS,INK,2)+neck(175,148,x-3,114,18)+head('side',x,95,1.15);
+  guide=arrow('M258 96 H218',c)+txt(246,82,'뒤로',c)+txt(167,59,'수직 기준','#64748b')+path('M167 146 L167 216','none','#94a3b8',1.6);
+  break;
+ }
+ case 'doorway-chest': {
+  let hip=154+8*a, sx=169+13*a;
+  s=rect(249,54,12,216,'#94a3b8',INK,3)+txt(254,48,'문틀','#64748b')+
+   limb(`M${hip} 194 L132 228 L115 263`,PANTS,14)+shoe(115,264)+limb(`M${hip+8} 194 L185 230 L200 263`,PANTS,15)+shoe(200,264)+
+   path(`M${hip-20} 195 Q${hip-23} 163 ${sx-17} 129 Q${sx} 117 ${sx+18} 130 L${hip+20} 195 Z`, '#c5eed5',INK,2.3)+
+   neck(sx,129,sx+3,108,12)+head('side',sx+5,88,.95)+
+   limb(`M${sx+13} 137 L235 131 L242 94`,SKIN,12)+circle(244,92,6,SKIN,INK,1.2);
+   guide=arrow('M106 155 H143',c)+txt(124,143,'앞으로',c)+dash(155,195,155,269);
+   break;
+ }
+ case 'scapular-squeeze':{
+   s=dash(180,45,180,264)+neck(180,128,180,103,20)+head('back',180,79,1.1)+upperFront(180,194,'#e7f4bc',1.12);
+   s+=limb('M120 143 L113 199 L128 243',SKIN,15)+limb('M240 143 L247 199 L232 243',SKIN,15);
+   s+=path('M180 135 V232','none','#94a3b8',1.8);
+   let l=10*a;
+   s+=group(path('M140 154 L165 156 L157 192 Q149 186 140 154 Z','#c5dd7b',c,2),`translate(${l} 0)`)+group(path('M220 154 L195 156 L203 192 Q211 186 220 154 Z','#c5dd7b',c,2),`translate(${-l} 0)`);
+   guide=arrow('M130 205 H166',c)+arrow('M230 205 H194',c)+txt(180,222,'가운데로',c);
+   break;
+ }
+ case 'cat-cow':{
+   const by=lerp(171,115,a), hy=lerp(184,198,a);
+   s=limb('M129 211 L118 264 L91 264',PANTS,14)+limb('M144 210 L147 264 L120 264','#7c8a99',12)+
+   limb('M238 184 L246 230 L246 264',SKIN,12)+limb('M232 185 L232 230 L233 264',SKIN,12)+
+   path(`M126 197 Q179 ${by} 235 178 L244 199 Q184 ${by+39} 135 224 Z`,'#d7ed91',INK,2.2)+neck(238,192,254,hy,12)+head('side',268,hy,.80,lerp(-5,32,a));
+   guide=arrow(a>.5?'M182 150 V103':'M182 107 V152',c)+txt(182,87,a>.5?'등 둥글게':'편안하게 펴기',c)+txt(102,249,'무릎', '#64748b')+txt(261,249,'손','#64748b');
+   break;
+ }
+ case 'upper-trapezius':{
+   s=dash(180,48,180,258)+upperFront(180,211,'#fff0c1',1.13)+limb('M117 162 L112 229 L134 262',SKIN,14)+limb('M243 162 L248 229 L227 262',SKIN,14);
+   s+=group(neck(180,151,180,121,22)+head('front',180,101,1.15),`rotate(${fmt(23*a)} 180 151)`);
+   guide=circle(116,162,7,'#fbbf24',c,1.8)+txt(94,185,'어깨 고정',c)+arrow('M184 53 Q230 57 239 102',c)+txt(251,76,'옆으로',c);
+   break;
+ }
+ case 'thoracic-extension':{
+   s=chair(117,218,88)+limb('M166 214 L220 219 L222 262',PANTS,17)+shoe(222,264);
+   let ang=-13*a;
+   const torso=sideShirt(159,137,'#ffe39b')+neck(170,138,171,111,13)+head('side',174,91,1)+limb('M177 146 L153 112 L162 83',SKIN,12)+circle(161,82,5,SKIN,INK);
+   s+=group(torso,`rotate(${fmt(ang)} 164 216)`);
+   guide=arrow('M170 55 Q132 47 109 89',c)+txt(112,58,'등 펴기',c)+dash(165,50,165,215);
+   break;
+ }
+ case 'hip-flexor-lunge':{
+   let hip=157+19*a;
+   s=rect(70,265,220,5,'#d8dee5','none',2)+limb(`M${hip} 200 L119 260 L91 260`, '#d97f4d',18)+shoe(90,264,-1)+limb(`M${hip+6} 202 L226 204 L230 262`,'#e99a65',18)+shoe(230,264);
+   s+=path(`M${hip-19} 201 L${hip-19} 132 Q${hip} 117 ${hip+18} 132 L${hip+20} 201 Z`,'#ffe0c1',INK,2.2)+neck(hip,130,hip,107,13)+head('side',hip+2,88,1)+limb(`M${hip+10} 140 L${hip+19} 172 L${hip+9} 194`,SKIN,12);
+   guide=dash(157,111,157,264)+arrow('M92 199 H139',c)+txt(117,185,'골반 앞으로',c)+circle(118,260,5,'#fff',c,1.8);
+   break;
+ }
+ case 'hamstring-stretch':{
+   s=chair(98,219,76)+limb('M151 215 L190 225 L190 261','#7c8a99',15)+shoe(190,264)+limb('M155 216 L220 240 L290 261',PANTS,16)+shoe(290,263)+
+     group(sideShirt(135,137,'#ffe0b5')+neck(146,138,146,111,13)+head('side',151,92,1)+limb('M155 148 L173 179 L191 207',SKIN,12),`rotate(${fmt(23*a)} 151 216)`);
+   guide=arrow('M168 58 Q218 65 235 111',c)+txt(220,58,'고관절부터',c)+circle(151,216,6,'#fbbf24',c,1.8);
+   break;
+ }
+ case 'gentle-breathing':{
+   const expand=1+.045*a;
+   s=neck(180,151,180,119,22)+head('front',180,96,1.13)+group(upperFront(180,208,'#ffd9df',1.1),`translate(180 189) scale(${expand} 1) translate(-180 -189)`)+
+   limb('M119 157 L105 214 L155 224',SKIN,15)+limb('M241 157 L255 214 L205 224',SKIN,15)+
+   `<ellipse cx="180" cy="218" rx="${32+7*a}" ry="${17+3*a}" fill="#fff3f4" stroke="${c}" stroke-width="1.7" stroke-dasharray="4 4"/>`;
+   guide=arrow('M146 201 Q131 190 124 178',c)+arrow('M214 201 Q229 190 236 178',c)+txt(180,221,'편안한 호흡',c);
+   break;
+ }
+ }
+ $('simSvg').innerHTML=`<defs><marker id="arrowhead" markerWidth="8" markerHeight="8" refX="6.3" refY="3.5" orient="auto" viewBox="0 0 7 7"><path d="M0 0 L7 3.5 L0 7 Z" fill="${c}"/></marker></defs>${base}${s}<g>${guide}</g>`;
+}
+function displayTimer(){
+ let label='미리보기',pct=0;
+ if(timer){const remain=Math.max(0,Math.ceil((timer.duration-timer.elapsed)/1000));label=timer.type==='routine'?`전체 ${Math.floor(remain/60)}:${String(remain%60).padStart(2,'0')}`:`${remain}초 남음`;if(!playing)label+=' · 일시정지';pct=100*timer.elapsed/timer.duration;}
+ else if(completed){label='시연 완료';pct=100;}
+ $('timerLabel').textContent=label;
+ $('progressBar').style.width=pct+'%';
+ $('simTimerBtn').textContent=timer?'타이머 중지':activeExercise().sec+'초 타이머';
+ $('togglePoseBtn').textContent=playing?'Ⅱ 애니메이션 일시정지':elapsed?'▶ 이어서 재생':'▶ 애니메이션 재생';
+ document.querySelectorAll('.mini-timer-btn').forEach((btn,i)=>{
+   const running=!!timer&&timer.type==='exercise'&&i===selectedExIdx;
+   btn.classList.toggle('running',running);
+   btn.textContent=running?label:STAGE_DATA[currentStage].exercises[i].sec+'초 타이머';
+ });
+ const routineBtn=$('routineBtn');
+ if(routineBtn)routineBtn.textContent=timer?.type==='routine'?'전체 보기 중지':currentTime+'분 전체 보기';
+}
+function updateScene(){
+ const ex=activeExercise(),stage=STAGE_DATA[currentStage];
+ document.documentElement.style.setProperty('--stage',stage.color);
+ document.documentElement.style.setProperty('--stage-soft',stage.soft);
+ $('viewLabel').textContent=ex.view+' 뷰';
+ $('simExerciseTitle').textContent=ex.name;
+ $('simAngleBadge').textContent=ex.label;
+ $('directionLabel').textContent=ex.direction;
+ $('simCueText').textContent=ex.cue;
+ $('simBreathText').textContent='호흡 가이드: '+ex.breath;
+ $('simSvg').setAttribute('aria-label',ex.name+' '+ex.view+' 동작 시연');
+ $('sceneStatus').textContent='기본 자세';$('phaseLabel').textContent='기본 자세';
+ drawFrame(0);displayTimer();
+}
+function renderPlan(){
+ const stage=STAGE_DATA[currentStage];
+ $('planArea').innerHTML=`<div class="badge" style="background:${stage.color}">${stage.title}</div><div class="meta-box"><p><strong>단계 안내:</strong> ${stage.criteria}</p><p><strong>핵심 목표:</strong> ${stage.goal}</p></div>
+ <div class="section-title">동작 시연 목록 <span style="font-weight:400;color:#64748b">· 선택하면 왼쪽 그림 전환</span></div>
+ <div class="ex-list">${stage.exercises.map((ex,i)=>`<div class="ex-card ${i===selectedExIdx?'selected':''}"><button class="ex-select" aria-pressed="${i===selectedExIdx}" data-ex="${i}"><span class="ex-name">${ex.name}</span><span class="ex-dose">${ex.view} · ${ex.sec}초 시연</span><span class="ex-desc">${ex.desc}</span></button><button class="mini-timer-btn" data-timer="${i}" id="timer-btn-${i}">${ex.sec}초 타이머</button></div>`).join('')}</div>
+ <div class="routine-line"><span>선택 시간: <strong>${currentTime}분</strong><br>화면에서 동작을 차례로 미리보기</span><button class="secondary-btn" id="routineBtn">${currentTime}분 전체 보기</button></div>
+ <div class="caution-box"><strong>주의사항</strong><br>${stage.caution}</div>`;
+ document.querySelectorAll('[data-ex]').forEach(btn=>btn.onclick=()=>selectExercise(Number(btn.dataset.ex)));
+ document.querySelectorAll('[data-timer]').forEach(btn=>btn.onclick=()=>startExerciseTimer(Number(btn.dataset.timer)));
+ $('routineBtn').onclick=()=>{if(timer?.type==='routine'){stop();return;} startRoutine();};
+ displayTimer();
+}
+function syncButtons(){
+ document.querySelectorAll('[data-stage]').forEach(b=>{const chosen=Number(b.dataset.stage)===currentStage;b.classList.toggle('active',chosen);b.setAttribute('aria-pressed',chosen)});
+ document.querySelectorAll('[data-time]').forEach(b=>{const chosen=Number(b.dataset.time)===currentTime;b.classList.toggle('active',chosen);b.setAttribute('aria-pressed',chosen)});
+}
+function stop(showComplete=false){
+ playing=false;timer=null;elapsed=0;lastFrame=null;completed=showComplete;
+ updateScene();
+}
+function selectExercise(idx){
+ if(!STAGE_DATA[currentStage].exercises[idx])return;
+ stop();selectedExIdx=idx;renderPlan();updateScene();
+}
+function startExerciseTimer(idx){
+ if(timer?.type==='exercise'&&idx===selectedExIdx){stop();return;}
+ selectExercise(idx);timer={type:'exercise',duration:activeExercise().sec*1000,elapsed:0};playing=true;completed=false;displayTimer();
+}
+function startRoutine(){
+ selectExercise(0);
+ timer={type:'routine',duration:currentTime*60*1000,elapsed:0,slotElapsed:0};
+ playing=true;completed=false;displayTimer();
+}
+function setStage(stage,minutes=currentTime){
+ const n=Number(stage),m=Number(minutes);
+ if(!STAGE_DATA[n])return;
+ stop();currentStage=n;selectedExIdx=0;if([2,5,10].includes(m))currentTime=m;
+ syncButtons();renderPlan();updateScene();
+}
+document.querySelectorAll('[data-stage]').forEach(btn=>btn.onclick=()=>setStage(btn.dataset.stage));
+document.querySelectorAll('[data-time]').forEach(btn=>btn.onclick=()=>{stop();currentTime=Number(btn.dataset.time);syncButtons();renderPlan();updateScene()});
+$('togglePoseBtn').onclick=()=>{playing=!playing;completed=false;lastFrame=null;displayTimer();};
+$('resetPoseBtn').onclick=()=>stop();
+$('simTimerBtn').onclick=()=>timer?stop():startExerciseTimer(selectedExIdx);
+window.setPostureStageModule=setStage;
+function tick(now){
+ if(playing){
+   const delta=lastFrame===null?0:Math.min(now-lastFrame,1000);
+   elapsed+=delta;
+   if(timer){
+     timer.elapsed+=delta;
+     if(timer.type==='routine'){
+       timer.slotElapsed+=delta;
+       if(timer.slotElapsed>=activeExercise().sec*1000){
+         timer.slotElapsed=0;elapsed=0;selectedExIdx=(selectedExIdx+1)%STAGE_DATA[currentStage].exercises.length;
+         renderPlan();updateScene();
+       }
+     }
+     if(timer.elapsed>=timer.duration){stop(true);requestAnimationFrame(tick);return;}
+   }
+   const period=activeExercise().id==='gentle-breathing'?6000:activeExercise().id==='cat-cow'?5400:4200;
+   const part=(elapsed%period)/period;
+   const t=(1-Math.cos(part*2*Math.PI))/2;
+   drawFrame(t);
+   $('sceneStatus').textContent=t<.08?'기본 자세':part<.5?'움직이는 중':'돌아오는 중';
+   const id=activeExercise().id;
+   $('phaseLabel').textContent=id==='gentle-breathing'?(part<.5?'들숨 예시':'날숨 예시'):id==='cat-cow'?(t>.5?'등을 둥글게':'편안하게 펴기'):part<.5?'방향 화살표를 따라':'기본 자세로 돌아오기';
+   displayTimer();
+ }
+ lastFrame=playing?now:null;
+ requestAnimationFrame(tick);
+}
+const params=new URLSearchParams(location.search);
+setStage(STAGE_DATA[Number(params.get('stage'))]?Number(params.get('stage')):1,[2,5,10].includes(Number(params.get('minutes')))?Number(params.get('minutes')):5);
+requestAnimationFrame(tick);
+</script>
+</body></html>
